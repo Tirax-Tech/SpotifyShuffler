@@ -15,9 +15,13 @@ if (args is ["--setup"])
         .Build();
     var spotifySection = setupConfig.GetSection(SpotifyOptions.SectionName);
 
+    using var cts = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+
     await SpotifySetup.RunAsync(
         spotifySection["ClientId"] ?? throw new InvalidOperationException("ClientId not configured"),
-        spotifySection["ClientSecret"] ?? throw new InvalidOperationException("ClientSecret not configured"));
+        spotifySection["ClientSecret"] ?? throw new InvalidOperationException("ClientSecret not configured"),
+        cts.Token);
     return;
 }
 
