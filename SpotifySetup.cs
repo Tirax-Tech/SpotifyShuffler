@@ -1,7 +1,9 @@
 using System.Diagnostics;
-using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using SpotifyPlaylistMover;
 using SpotifyPlaylistMover.Models;
 
@@ -48,29 +50,35 @@ public static class SpotifySetup
 
         // Try to open the browser
         try { Process.Start(new ProcessStartInfo(authUrl) { UseShellExecute = true }); }
-     catch { /* user will use the printed URL */ }
+        catch { /* user will use the printed URL */ }
 
-        // Step 2: Listen for the callback
-        using var listener = new HttpListener();
-        listener.Prefixes.Add(RedirectUri + '/');
-        listener.Start();
+        // Step 2: Listen for the callback using Kestrel via minimal APIs
+        var callbackTcs = new TaskCompletionSource<(string? Code, string? State)>();
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:8888");
+        builder.Logging.ClearProviders();
+        var app = builder.Build();
+
+        app.MapGet("/callback", (HttpRequest request) =>
+        {
+            var code = request.Query["code"].FirstOrDefault();
+            var returnedState = request.Query["state"].FirstOrDefault();
+            callbackTcs.TrySetResult((code, returnedState));
+
+            return code is not null
+                ? Results.Content("<html><body><h2>Success! You can close this tab.</h2></body></html>", "text/html")
+                : Results.Content("<html><body><h2>Authorization failed.</h2></body></html>", "text/html");
+        });
 
         Console.WriteLine("Waiting for Spotify redirect...");
-        var context = await listener.GetContextAsync();
-        var code = context.Request.QueryString["code"];
-        var returnedState = context.Request.QueryString["state"];
+        await app.StartAsync();
 
-        // Respond to the browser
-        var responseHtml = code is not null
-            ? "<html><body><h2>Success! You can close this tab.</h2></body></html>"
-            : "<html><body><h2>Authorization failed.</h2></body></html>";
-        var buffer = Encoding.UTF8.GetBytes(responseHtml);
-        context.Response.ContentLength64 = buffer.Length;
-        await context.Response.OutputStream.WriteAsync(buffer);
-        context.Response.Close();
-        listener.Stop();
+        var (callbackCode, callbackState) = await callbackTcs.Task;
+        await app.StopAsync();
+        await app.DisposeAsync();
 
-        if (code is null || returnedState != state)
+        if (callbackCode is null || callbackState != state)
         {
             Console.Error.WriteLine("Authorization failed: no code or state mismatch.");
             return;
@@ -88,7 +96,7 @@ public static class SpotifySetup
             new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", credentials);
         tokenRequest.Content = new FormUrlEncodedContent([
             new("grant_type", "authorization_code"),
-            new("code", code),
+            new("code", callbackCode),
             new("redirect_uri", RedirectUri)
         ]);
 
