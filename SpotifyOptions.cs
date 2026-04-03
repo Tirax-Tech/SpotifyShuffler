@@ -1,3 +1,5 @@
+using JetBrains.Annotations;
+
 namespace SpotifyPlaylistMover;
 
 /// <summary>
@@ -8,11 +10,11 @@ public sealed class SpotifyOptions
 {
     public const string SectionName = "Spotify";
 
-    public required string ClientId { get; init; }
-    public required string ClientSecret { get; init; }
-    public required string RefreshToken { get; init; }
-    public required string SourcePlaylistId { get; init; }
-    public required string TargetPlaylistId { get; init; }
+    public required string ClientId { get; [UsedImplicitly] set; }
+    public required string ClientSecret { get; [UsedImplicitly] set; }
+    public required string RefreshToken { get; [UsedImplicitly] set; }
+    public required string SourcePlaylistId { get; [UsedImplicitly] set; }
+    public required string TargetPlaylistId { get; [UsedImplicitly] set; }
 
     /// <summary>
     /// Polling interval in seconds. Uses C# 14 <c>field</c> keyword
@@ -21,7 +23,10 @@ public sealed class SpotifyOptions
     public int PollingIntervalSeconds
     {
         get => field;
-        init => field = int.Clamp(value, 2, 60);
+
+        // AOT requires the field to be mutable.
+        [UsedImplicitly]
+        set => field = int.Clamp(value, 2, 60);
     } = 5;
 
     public TimeSpan PollingInterval => TimeSpan.FromSeconds(PollingIntervalSeconds);

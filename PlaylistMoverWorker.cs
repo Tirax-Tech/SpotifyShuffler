@@ -18,66 +18,57 @@ public sealed class PlaylistMoverWorker(
     IOptions<SpotifyOptions> options,
     ILogger<PlaylistMoverWorker> logger) : BackgroundService
 {
-    readonly SpotifyOptions _options = options.Value;
+    readonly SpotifyOptions options = options.Value;
 
     // Tracks we've already moved this session — avoids re-moving on each poll tick
-    readonly HashSet<string> _movedTrackUris = [];
+    readonly HashSet<string> movedTrackUris = [];
 
     // Last track URI we logged as "now playing" — reduces log noise
-    string? _lastLoggedTrackUri;
+    string? lastLoggedTrackUri;
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        logger.LogInformation(
-            "Playlist mover started. Source: {Source}, Target: {Target}, Poll: {Poll}s",
-            _options.SourcePlaylistId, _options.TargetPlaylistId, _options.PollingIntervalSeconds);
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
+        logger.LogInformation("Playlist mover started. Source: {Source}, Target: {Target}, Poll: {Poll}s",
+                              options.SourcePlaylistId, options.TargetPlaylistId, options.PollingIntervalSeconds);
 
         // Use PeriodicTimer (.NET 6+) for efficient, cancellation-aware polling
-        using var timer = new PeriodicTimer(_options.PollingInterval);
+        using var timer = new PeriodicTimer(options.PollingInterval);
 
         // Run immediately on startup, then on each tick
         await PollAsync(stoppingToken);
 
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-        {
+        while (await timer.WaitForNextTickAsync(stoppingToken)){
             await PollAsync(stoppingToken);
         }
     }
 
-    async Task PollAsync(CancellationToken ct)
-    {
-        try
-        {
+    async Task PollAsync(CancellationToken ct) {
+        try{
             var playing = await spotify.GetCurrentlyPlayingAsync(ct);
 
-            if (playing is not { IsPlaying: true, Item: { } track, CurrentlyPlayingType: "track" })
-            {
+            if (playing is not { IsPlaying: true, Item: { } track, CurrentlyPlayingType: "track" }){
                 // Nothing playing or it's a podcast/ad
-                _lastLoggedTrackUri = null;
+                lastLoggedTrackUri = null;
                 return;
             }
 
             // Log what's playing (only on track change)
-            if (_lastLoggedTrackUri != track.Uri)
-            {
+            if (lastLoggedTrackUri != track.Uri){
                 logger.LogInformation("Now playing: {Track}", track.DisplayName);
-                _lastLoggedTrackUri = track.Uri;
+                lastLoggedTrackUri = track.Uri;
             }
 
             // Strategy: Check if the playback context is our source playlist
             // This catches the normal case where the user is playing from the playlist.
             var isFromSourceContext = playing.Context is { Type: "playlist" } ctx
-                && ctx.Uri == _options.SourcePlaylistUri;
+                                   && ctx.Uri == options.SourcePlaylistUri;
 
-            if (!isFromSourceContext)
-            {
+            if (!isFromSourceContext){
                 // Not playing from the source playlist — skip
                 return;
             }
 
             // Skip if we already moved this track in this session
-            if (!_movedTrackUris.Add(track.Uri))
-            {
+            if (!movedTrackUris.Add(track.Uri)){
                 logger.LogDebug("Track {Uri} already moved this session, skipping", track.Uri);
                 return;
             }
@@ -85,10 +76,9 @@ public sealed class PlaylistMoverWorker(
             // Double-check the track is actually still in the source playlist
             // (it may have been moved on a previous run or by another client)
             var stillInSource = await spotify.IsTrackInPlaylistAsync(
-                _options.SourcePlaylistId, track.Uri, ct);
+                                    options.SourcePlaylistId, track.Uri, ct);
 
-            if (!stillInSource)
-            {
+            if (!stillInSource){
                 logger.LogInformation(
                     "Track {Track} is no longer in source playlist, skipping move",
                     track.DisplayName);
@@ -99,33 +89,29 @@ public sealed class PlaylistMoverWorker(
             logger.LogInformation("Moving: {Track}", track.DisplayName);
 
             var addSnapshot = await spotify.AddTrackToPlaylistAsync(
-                _options.TargetPlaylistId, track.Uri, ct);
+                                  options.TargetPlaylistId, track.Uri, ct);
             logger.LogInformation(
                 "Added to target playlist (snapshot: {Snapshot})", addSnapshot);
 
             var removeSnapshot = await spotify.RemoveTrackFromPlaylistAsync(
-                _options.SourcePlaylistId, track.Uri, ct);
+                                     options.SourcePlaylistId, track.Uri, ct);
             logger.LogInformation(
                 "Removed from source playlist (snapshot: {Snapshot})", removeSnapshot);
 
             logger.LogInformation("Successfully moved: {Track}", track.DisplayName);
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
-        {
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests){
             logger.LogWarning("Spotify rate limited — backing off for 10 seconds");
             await Task.Delay(TimeSpan.FromSeconds(10), ct);
         }
-        catch (HttpRequestException ex)
-        {
+        catch (HttpRequestException ex){
             logger.LogError(ex, "Spotify API error: {Status}", ex.StatusCode);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
+        catch (OperationCanceledException) when (ct.IsCancellationRequested){
             // Graceful shutdown
             throw;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex){
             logger.LogError(ex, "Unexpected error during poll");
         }
     }

@@ -10,8 +10,10 @@ using SpotifyPlaylistMover.Services;
 // Run with: dotnet run -- --setup
 if (args is ["--setup"])
 {
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
     var setupConfig = new ConfigurationBuilder()
         .AddJsonFile("appsettings.json")
+        .AddJsonFile($"appsettings.{environment}.json", optional: true)
         .Build();
     var spotifySection = setupConfig.GetSection(SpotifyOptions.SectionName);
 
