@@ -41,7 +41,7 @@ A .NET 10 Worker Service that monitors your Spotify playback and automatically *
 
 1. Go to https://developer.spotify.com/dashboard
 2. Create a new app, select **Web API**
-3. Set the Redirect URI to `http://localhost:8888/callback`
+3. Set the Redirect URI to `http://127.0.0.1:8888/callback`
 4. Note your **Client ID** and **Client Secret**
 
 ### 2. Configure `appsettings.json`
@@ -97,7 +97,7 @@ The worker starts polling. Play a song from your source playlist, and it will be
 ## Project Structure
 
 ```
-SpotifyPlaylistMover/
+SpotifyShuffler/
 ├── Program.cs                    # Entry point, DI setup, --setup flag
 ├── SpotifyOptions.cs             # Configuration POCO with field keyword
 ├── SpotifyJsonContext.cs         # Source-generated JSON context
@@ -111,7 +111,7 @@ SpotifyPlaylistMover/
 │   ├── SpotifyApiClient.cs       # Typed HTTP client for Spotify API
 │   └── PlaylistMoverWorker.cs    # Background worker (core logic)
 ├── appsettings.json
-└── SpotifyPlaylistMover.csproj
+└── SpotifyShuffler.csproj
 ```
 
 ## API Scopes Required

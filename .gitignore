@@ -8,5 +8,8 @@ obj/
 # Publish output
 publish/
 
+# Claude
+.claude/settings.local.json
+
 # User secrets and sensitive configuration
 appsettings.*.json
