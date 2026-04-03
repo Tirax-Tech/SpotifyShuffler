@@ -1,0 +1,12 @@
+# .NET build outputs
+bin/
+obj/
+
+# JetBrains Rider
+.idea/
+
+# Publish output
+publish/
+
+# User secrets and sensitive configuration
+appsettings.*.json
