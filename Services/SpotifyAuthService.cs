@@ -2,9 +2,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using SpotifyPlaylistMover.Models;
 
-namespace SpotifyPlaylistMover.Services;
+namespace SpotifyShuffler.Services;
 
 /// <summary>
 /// Manages Spotify OAuth tokens. Uses the refresh_token grant to obtain

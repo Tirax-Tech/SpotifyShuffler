@@ -4,14 +4,15 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using SpotifyPlaylistMover;
+
+namespace SpotifyShuffler;
 
 /// <summary>
 /// One-time setup tool: performs the Spotify Authorization Code flow
 /// to obtain a refresh token. Run this once, then paste the token
 /// into appsettings.json.
 ///
-/// Usage: dotnet run --project SpotifyPlaylistMover -- --setup
+/// Usage: dotnet run -- --setup
 /// </summary>
 public static class SpotifySetup
 {
@@ -110,8 +111,7 @@ public static class SpotifySetup
                 return;
             }
 
-            var token = JsonSerializer.Deserialize(responseBody,
-                                                   SpotifyJsonContext.Default.TokenResponse);
+            var token = JsonSerializer.Deserialize(responseBody, SpotifyJsonContext.Default.TokenResponse);
 
             Console.WriteLine();
             Console.WriteLine("=== Setup Complete ===");

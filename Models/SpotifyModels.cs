@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SpotifyPlaylistMover.Models;
+namespace SpotifyShuffler.Models;
 
 // ── Token ────────────────────────────────────────────────────────────────────
 

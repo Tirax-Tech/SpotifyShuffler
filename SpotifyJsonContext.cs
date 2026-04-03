@@ -1,8 +1,7 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using SpotifyPlaylistMover.Models;
+using SpotifyShuffler.Models;
 
-namespace SpotifyPlaylistMover;
+namespace SpotifyShuffler;
 
 /// <summary>
 /// Source-generated JSON serialization context — AOT and trim safe.

@@ -3,8 +3,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using SpotifyPlaylistMover;
-using SpotifyPlaylistMover.Services;
+using SpotifyShuffler;
+using SpotifyShuffler.Services;
 
 // ── One-time setup mode ──────────────────────────────────────────────────────
 // Run with: dotnet run -- --setup

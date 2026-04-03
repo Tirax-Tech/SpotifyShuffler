@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using SpotifyPlaylistMover.Extensions;
+using SpotifyShuffler.Extensions;
 
-namespace SpotifyPlaylistMover.Services;
+namespace SpotifyShuffler.Services;
 
 /// <summary>
 /// Background worker that polls Spotify's currently-playing endpoint.

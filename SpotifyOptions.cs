@@ -1,6 +1,6 @@
 using JetBrains.Annotations;
 
-namespace SpotifyPlaylistMover;
+namespace SpotifyShuffler;
 
 /// <summary>
 /// Configuration for Spotify API integration.

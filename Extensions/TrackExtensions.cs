@@ -1,6 +1,6 @@
-using SpotifyPlaylistMover.Models;
+using SpotifyShuffler.Models;
 
-namespace SpotifyPlaylistMover.Extensions;
+namespace SpotifyShuffler.Extensions;
 
 /// <summary>
 /// C# 14 extension members for Spotify model types.
